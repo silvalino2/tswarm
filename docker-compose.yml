@@ -1,0 +1,38 @@
+services:
+  trading-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: autonomous-trading-agent
+    env_file:
+      - .env.example
+    environment:
+      MODE: ${MODE:-LIVE}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg2://trader:traderpass@postgres:5432/trading_system}
+    volumes:
+      - agent_data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: trading-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-trader}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-traderpass}
+      POSTGRES_DB: ${POSTGRES_DB:-trading_system}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trader -d trading_system"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  agent_data:
+  pg_data:
